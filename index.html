@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>字数统计工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .text-input {
+            width: 100%;
+            min-height: 300px;
+            padding: 20px;
+            border: 2px solid #e1e5ee;
+            border-radius: 10px;
+            font-size: 16px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: all 0.3s;
+            background-color: #fff;
+        }
+        
+        .text-input:focus {
+            outline: none;
+            border-color: #4d7cfe;
+            box-shadow: 0 0 0 3px rgba(77, 124, 254, 0.2);
+        }
+        
+        .stats-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            margin-top: 25px;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            flex: 1;
+            min-width: 150px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border-left: 4px solid #4d7cfe;
+        }
+        
+        .stat-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            gap: 15px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .clear-btn {
+            background-color: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+        
+        .clear-btn:hover {
+            background-color: #e9ecef;
+        }
+        
+        .copy-btn {
+            background-color: #4d7cfe;
+            color: white;
+        }
+        
+        .copy-btn:hover {
+            background-color: #3a6bf0;
+            transform: translateY(-2px);
+        }
+        
+        .tip {
+            margin-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .stat-box {
+                min-width: 120px;
+            }
+            
+            .stat-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>字数统计工具</h1>
+    <p class="subtitle">粘贴文本即可实时统计字数、字符数和段落数</p>
+    
+    <div class="container">
+        <textarea class="text-input" placeholder="请在此处粘贴或输入文本..."></textarea>
+        
+        <div class="stats-container">
+            <div class="stat-box">
+                <div class="stat-title">总字数</div>
+                <div class="stat-value" id="wordCount">0</div>
+            </div>
+            
+            <div class="stat-box">
+                <div class="stat-title">字符数</div>
+                <div class="stat-value" id="charCount">0</div>
+            </div>
+            
+            <div class="stat-box">
+                <div class="stat-title">段落数</div>
+                <div class="stat-value" id="paragraphCount">0</div>
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <button class="clear-btn" id="clearBtn">清除文本</button>
+            <button class="copy-btn" id="copyBtn">复制统计结果</button>
+        </div>
+        
+        <div class="tip">
+            💡 提示：直接粘贴文本到上方输入框，统计结果将实时更新
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.querySelector('.text-input');
+        const wordCountEl = document.getElementById('wordCount');
+        const charCountEl = document.getElementById('charCount');
+        const paragraphCountEl = document.getElementById('paragraphCount');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        
+        // 更新统计信息
+        function updateStats() {
+            const text = textInput.value;
+            
+            // 计算字符数（包括空格）
+            const charCount = text.length;
+            charCountEl.textContent = charCount;
+            
+            // 计算字数（中文按字计数，英文按单词计数）
+            const wordCount = countWords(text);
+            wordCountEl.textContent = wordCount;
+            
+            // 计算段落数
+            const paragraphCount = countParagraphs(text);
+            paragraphCountEl.textContent = paragraphCount;
+        }
+        
+        // 计算字数
+        function countWords(text) {
+            if (!text.trim()) return 0;
+            
+            // 中文直接计算字符数
+            const chineseWords = text.match(/[\u4e00-\u9fa5]/g) || [];
+            
+            // 英文单词计数
+            const englishWords = text
+                .replace(/[\u4e00-\u9fa5]/g, ' ') // 将中文字符替换为空格
+                .trim()
+                .split(/\s+/)
+                .filter(word => word.length > 0);
+            
+            return chineseWords.length + englishWords.length;
+        }
+        
+        // 计算段落数
+        function countParagraphs(text) {
+            if (!text.trim()) return 0;
+            
+            const paragraphs = text
+                .split('\n')
+                .filter(para => para.trim().length > 0);
+            
+            return paragraphs.length;
+        }
+        
+        // 清除文本
+        clearBtn.addEventListener('click', function() {
+            textInput.value = '';
+            updateStats();
+            textInput.focus();
+        });
+        
+        // 复制统计结果
+        copyBtn.addEventListener('click', function() {
+            const statsText = `字数统计结果：
+总字数：${wordCountEl.textContent}
+字符数：${charCountEl.textContent}
+段落数：${paragraphCountEl.textContent}`;
+            
+            navigator.clipboard.writeText(statsText)
+                .then(() => {
+                    // 显示复制成功提示
+                    const originalText = copyBtn.textContent;
+                    copyBtn.textContent = '已复制！';
+                    copyBtn.style.backgroundColor = '#28a745';
+                    
+                    setTimeout(() => {
+                        copyBtn.textContent = originalText;
+                        copyBtn.style.backgroundColor = '#4d7cfe';
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('复制失败:', err);
+                    alert('复制失败，请手动复制统计结果');
+                });
+        });
+        
+        // 监听输入事件
+        textInput.addEventListener('input', updateStats);
+        
+        // 初始化统计
+        updateStats();
+    </script>
+</body>
+</html>
